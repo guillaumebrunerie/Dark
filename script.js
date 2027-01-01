@@ -9,6 +9,7 @@ window.onload = function ()
     lang           = urlParams.get("hl") || localStorage.getItem('lang') || "fr";
     episodeOverall = urlParams.get("ep") || parseInt(localStorage.getItem('episode'), 10) || 0;
     spoilerLevel   = urlParams.get("sp") || parseInt(localStorage.getItem('spoiler'), 10) || 0;
+    currentWorld   = urlParams.get("w") || localStorage.getItem('world') || "adams";
 
     if (lang !== "fr" && lang !== "en")
         lang = "en";
@@ -44,6 +45,12 @@ function keyDown(e)
     } else if (e.key === "ArrowLeft") {
         e.preventDefault();
         previousEpisode();
+    } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        nextWorld();
+    } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        previousWorld();
     }
 }
 
@@ -104,6 +111,10 @@ function previousEpisode()
     if (episodeOverall >= 1) {
         episodeOverall--;
         localStorage.setItem('episode', episodeOverall);
+        if (episodeOverall <= 18 || (episodeOverall < 26 && currentWorld == "origin")) {
+            currentWorld = "adams";
+            localStorage.setItem('world', currentWorld);
+        }
         redrawPage();
     }
 }
@@ -130,6 +141,27 @@ function changeLanguage()
     redrawPage();
 }
 
+function nextWorld()
+{
+    if (episodeOverall >= 26 && currentWorld == "origin") {
+        currentWorld = "adams";
+    } else if (episodeOverall > 18) {
+        currentWorld = "evas";
+    }
+    localStorage.setItem('world', currentWorld);
+    redrawPage();
+}
+
+function previousWorld()
+{
+    if (episodeOverall >= 26 && currentWorld != "evas") {
+        currentWorld = "origin";
+    } else {
+        currentWorld = "adams";
+    }
+    localStorage.setItem('world', currentWorld);
+    redrawPage();
+}
 
 /* Magnifying and reducing */
 
@@ -208,7 +240,7 @@ function redrawPage()
 
 
 /* Highest implemented episode */
-maxImplemented = 18
+maxImplemented = 26
 
 
 /* Main function containing all the spoilers. Generates all the data of the corresponding episode */
@@ -551,12 +583,153 @@ function loadEpisode(ep)
     data.martha.images[0].comment = deadF[lang];
     data.claudia.images[1].comment = inn[lang] + " 2020";
 
-    addPhotoAfter("martha", {year: 2019, image: "MarthaOther.jpg", otherworld: true});
+    addPhotoAfter("martha", {year: 2019, image: "MarthaOther.jpg", world: "evas"});
 
 
     if (ep <= 18)
         return;
     /* Season 3, episode 1 */
+
+    data.martha.images.length = 1;
+    data.bernd.images[1].comment = dead[lang];
+
+    addCharacter("%martha", ["Martha Nielsen"], {image: "MarthaOther.jpg", world: "evas"}, {ax: data.martha.ax, ay: data.martha.ay});
+    addCharacter("%ulrich", ["Ulrich Nielsen", job.ulrich[lang]], {image: "Ulrich.jpg", world: "evas"}, {ax: data.ulrich.ax, ay: data.ulrich.ay});
+    addCharacter("%katharina", ["Katharina Nielsen", job.katharina[lang]], {image: "Katharina.jpg", world: "evas"}, {ax: data.katharina.ax, ay: data.katharina.ay});
+    addCharacter("%charlotte", ["Charlotte Doppler", job.charlotte[lang]], {image: "Charlotte.jpg", world: "evas"}, {ax: data.charlotte.ax, ay: data.charlotte.ay});
+    addCharacter("%hannah", ["Hannah Kahnwald", job.hannah[lang]], {image: "Hannah.jpg", world: "evas"}, {ax: data.hannah.ax, ay: data.hannah.ay});
+    addCharacter("%regina", ["Regina Tiedemann", job.regina[lang]], {image: "Regina.jpg", world: "evas"}, {ax: data.regina.ax, ay: data.regina.ay});
+    addCharacter("%franziska", ["Franziska Doppler"], {image: "Franziska.jpg", world: "evas"}, {ax: data.franziska.ax, ay: data.franziska.ay});
+    addCharacter("%elisabeth", ["Elisabeth Doppler"], {image: "Elisabeth.jpg", world: "evas"}, {ax: data.elisabeth.ax, ay: data.elisabeth.ay});
+    addCharacter("%mads", ["Mads Nielsen"], {image: "Mads.jpg", world: "evas"}, {ax: data.mads.ax, ay: data.mads.ay});
+    addCharacter("%mikkel", ["Mikkel Nielsen"], {image: "Mikkel.jpg", world: "evas"}, {ax: data.mikkel.ax, ay: 7});
+    addCharacter("%magnus", ["Magnus Nielsen"], {image: "Magnus.jpg", world: "evas"}, {ax: data.magnus.ax, ay: data.magnus.ay});
+    addCharacter("%bartosz", ["Bartosz Tiedemann"], {image: "Bartosz.jpg", world: "evas"}, {ax: data.bartosz.ax, ay: data.bartosz.ay});
+    addCharacter("%peter", ["Peter Doppler", job.altpeter[lang]], {image: "Peter.jpg", world: "evas"}, {ax: data.peter.ax, ay: data.peter.ay});
+    addCharacter("%helge", ["Helge Doppler", job.helge[lang]], {image: "Helge.jpg", world: "evas"}, {ax: data.helge.ax, ay: data.helge.ay});
+    addCharacter("%aleksander", ["Boris Niewald", "Aleksander Tiedemann (Köhler)", job.aleksander[lang]], {image: "Aleksander.jpg", world: "evas"}, {ax: data.aleksander.ax, ay: data.aleksander.ay});
+
+    addRelation("%ulrich", "%charlotte", {dx1: -20, dx2: 20, z: 60, relationship: "relationship"});
+    addRelation("%ulrich", "%katharina", {dx1: 0, dx2: 0, relationship: "broke up"});
+    addRelation("%ulrich", "%hannah", {dx1: 20, dx2: 0, relationship: "married"});
+    addRelation("%franziska", "%magnus", {relationship: "relationship"});
+    addRelation("%charlotte", "%peter", {relationship: "married"});
+    addRelation("%regina", "%aleksander", {relationship: "married"});
+
+    addChild("%charlotte%peter", "%franziska", {dx: 0, dy: 20});
+    addChild("%charlotte%peter", "%elisabeth", {dx: 0, dy: 20});
+    addChild("%ulrich%katharina", "%martha", {dy: 20});
+    addChild("%ulrich%katharina", "%mikkel", {dy: 20});
+    addChild("%ulrich%katharina", "%magnus", {dy: 20});
+    addChild("%helge", "%peter");
+    addChild("%regina%aleksander", "%bartosz");
+
+    addSiblings("%ulrich", "%mads");
+
+    // addCharacter("unknown", ["The Unknown"], {year: 2019, image: "Greta.jpg"}, {ax: 16, ay: 6.5});
+    // addCharacter("unknown", ["The Unknown"], {year: 2019, image: "Greta.jpg"}, {ax: 6.5, ay: 9});
+    addCharacter("unknown", ["The Unknown"], {year: 2019, image: "Greta.jpg"}, {ax: 5, ay: -1.5});
+    addPhotoBefore("unknown", {year: 1986, image: "Greta.jpg"});
+    addPhotoBefore("unknown", {year: 2052, image: "Greta.jpg"});
+
+    data["%martha"].images[0].comment = inn[lang] + " 1888";
+    data.jonas.images[0].comment = inn[lang] + " 1888";
+    data["%regina"].images[0].comment = deadF[lang];
+    data["%mads"].images[0].comment = dead[lang];
+
+
+    if (ep <= 19)
+        return;
+    /* Season 3, episode 2 */
+
+    data.katharina.images[1].comment = inn[lang] + " 1987";
+    data.regina.images[1].comment = deadF[lang];
+    data.noah.images[0].comment = inn[lang] + " 2020";
+    data.charlotte.images[1].comment = inn[lang] + " 2053";
+
+    addCharacter("gustav", ["Gustav Tannhaus"], {year: 1888, image: "Gustav.jpg"}, {ax: 16, ay: -1.5});
+    addChild("gustav", "tannhaus", {dy: 5})
+
+
+    if (ep <= 20)
+        return;
+    /* Season 3, episode 3 */
+
+    data.gustav.images[0].comment = dead[lang];
+    data["%mads"].images[0].comment = dead[lang];
+    addPhotoAfter("%martha", {year: 2052, image: "Eva.jpg", world: "evas"});
+
+
+    if (ep <= 21)
+        return;
+    /* Season 3, episode 4 */
+
+    delete data.agnestronte;
+    addRelation("agnes", "unknown", {z: 0, dx2: 50, dx1: -40});
+    addChild("agnesunknown", "tronte", {dxx: 0});
+    addChild("marthajonas", "unknown", {dx: -180, dxx: 0, dyy: 5, showFirst: true});
+
+    addRelation("egon", "hannah", {dx1: 40, dx2: 20, relationship: "relationship", showFirst: true});
+
+    addCharacter("%noah", ["Noah"], {year: 2020, image: "Noah.jpg", world: "evas"}, {ax: data.noah.ax, ay: data.noah.ay});
+    data.jonas.images[2].comment = inn[lang] + " 2053";
+
+
+    if (ep <= 22)
+        return;
+    /* Season 3, episode 5 */
+
+    data.katharina.images[1].comment = deadF[lang];
+    data.peter.images[0].comment = dead[lang];
+    addCharacter("%claudia", ["Claudia Tiedemann", job.claudia[lang]], {year: 2020, image: "Claudia.jpg", world: "evas"}, {ax: data.claudia.ax, ay: data.claudia.ay});
+    addChild("%claudia", "%regina");
+    data.jonas.images[0].comment = dead[lang];
+
+
+    if (ep <= 23)
+        return;
+    /* Season 3, episode 6 */
+
+    addPhotoAfter("bartosz", {year: 2052, image: "Bartosz.jpg"})
+    data["%martha"].images[0].comment = deadF[lang];
+
+
+    if (ep <= 24)
+        return;
+    /* Season 3, episode 7 */
+
+    addCharacter("silja", ["Silja"], {year: 2020, image: "Silja.jpg"}, {ax: 16, ay: 7});
+    addRelation("silja", "bartosz", {dx2: 20, z: 40});
+    addChild("siljabartosz", "agnes", {dx: 175, dxx: 0, dy: 140, showFirst: true});
+    addChild("egonhannah", "silja", {dy: 60});
+    data.hannah.images[1].comment = deadF[lang];
+    data["%claudia"].images[0].comment = deadF[lang];
+
+
+    if (ep <= 25)
+        return;
+    /* Season 3, episode 8 */
+
+    addCharacter("$katharina", ["Katharina Nielsen", job.katharina[lang]], {image: "Katharina.jpg", world: "origin"}, {ax: data.katharina.ax, ay: data.katharina.ay});
+    addCharacter("$hannah", ["Hannah Kahnwald", job.hannah[lang]], {image: "Hannah.jpg", world: "origin"}, {ax: data.hannah.ax, ay: data.hannah.ay});
+    addCharacter("$claudia", ["Claudia Doppler"], {image: "Claudia.jpg", world: "origin"}, {ax: data.claudia.ax, ay: data.claudia.ay});
+    addCharacter("$regina", ["Regina Doppler", job.regina[lang]], {image: "Regina.jpg", world: "origin"}, {ax: data.regina.ax, ay: data.regina.ay});
+    addCharacter("$tannhaus", ["H.G. Tannhaus"], {image: "Tannhaus.jpg", world: "origin"}, {ax: data.tannhaus.ax, ay: data.tannhaus.ay});
+    addCharacter("$bernd", ["Bernd Doppler"], {image: "Bernd.jpg", world: "origin"}, {ax: 15, ay: 2});
+
+    addCharacter("$marek", ["Marek"], {image: "Marek.jpg", world: "origin"}, {ax: 12, ay: 2});
+    addCharacter("$sonja", ["Sonja"], {image: "Sonja.jpg", world: "origin"}, {ax: 8, ay: 2});
+    addCharacter("$charlotte", ["Charlotte"], {image: "CharlotteOrigin.jpg", world: "origin"}, {ax: 10, ay: 4});
+    addCharacter("$peter", ["Peter Doppler"], {image: "Peter.jpg", world: "origin"}, {ax: data.peter.ax, ay: data.peter.ay});
+    addCharacter("$bernadette", ["Bernadette Wöller"], {image: "Bernadette.jpg", world: "origin"}, {ax: data.charlotte.ax, ay: data.charlotte.ay});
+    addCharacter("$torben", ["Torben Wöller"], {image: "Torben.jpg", world: "origin"}, {ax: data.ulrich.ax, ay: data.ulrich.ay});
+    addRelation("$marek", "$sonja");
+    addRelation("$bernd", "$claudia");
+    addRelation("$peter", "$bernadette");
+    addRelation("$torben", "$hannah");
+    addChild("$marek$sonja", "$charlotte");
+    addChild("$tannhaus", "$marek");
+    addChild("$bernd$claudia", "$regina", );
 }
 
 
@@ -581,7 +754,7 @@ function addRelation(label1, label2, d = {})
 function addChild(parents, child, d = {})
 {
     data[parents+child] = {type: "child", parents: parents, child: child, dy: d.dy || 20, dx: d.dx || 0,
-                           showFirst: d.showFirst || false, dxx: d.dxx};
+                           showFirst: d.showFirst || false, dxx: d.dxx, dyy: d.dyy || 20};
 }
 
 function addSiblings(label1, label2)
@@ -632,7 +805,9 @@ job =
      egon: {en: "(police officer)",
             fr: "(policier)"},
      helge: {en: "(guard at the nuclear plant)",
-             fr: "(garde à la centrale)"}}
+             fr: "(garde à la centrale)"},
+     altpeter: {en: "(priest)",
+             fr: "(prêtre)"}}
 
 stranger = {en: "The stranger", fr: "L’étranger"}
 missing = {en: "missing", fr: "disparu"}
@@ -731,6 +906,34 @@ function initSVG(season, episode)
         `<text x="${data.right}" y="930" class="copyright">
           ${copyrightMe[lang]} <a href="https://guillaumebrunerie.github.io">Guillaume Brunerie</a>
          </text>`;
+
+    /* World buttons */
+    if (currentWorld === "evas") {
+        uiCode +=
+            `<g class="button" onclick="previousWorld();">
+                 <image x="300" y="850" width="100" height="100" preserveAspectRatio="none" href="photos/AdamWorld.webp"/>
+                 <rect x="300" y="850" width="100" height="100" stroke="white" stroke-width="5" rx="50" fill="none"/>
+             </g>`;
+    } else if (currentWorld == "origin") {
+        uiCode +=
+            `<g class="button" onclick="nextWorld();">
+                 <image x="300" y="-200" width="100" height="100" preserveAspectRatio="none" href="photos/AdamWorld.webp"/>
+                 <rect x="300" y="-200" width="100" height="100" stroke="white" stroke-width="5" rx="50" fill="none"/>
+             </g>`;
+    } else if (episodeOverall > 18) {
+        uiCode +=
+            `<g class="button" onclick="nextWorld();">
+                 <image x="150" y="-200" width="100" height="100" preserveAspectRatio="none" href="photos/EvaWorld.webp"/>
+                 <rect x="150" y="-200" width="100" height="100" stroke="#D300D3" stroke-width="5" rx="50" fill="none"/>
+             </g>`;
+        if (episodeOverall >= 26) {
+            uiCode +=
+                `<g class="button" onclick="previousWorld();">
+                     <image x="300" y="850" width="100" height="100" preserveAspectRatio="none" href="photos/OriginWorld.webp"/>
+                     <rect x="300" y="850" width="100" height="100" stroke="green" stroke-width="5" rx="50" fill="none"/>
+                 </g>`;
+        }
+    }
 
     /* Fullscreen button */
 
@@ -873,12 +1076,23 @@ function computePositions()
 
 function generateSVG()
 {
+    const shouldBeDisplayed = (label) => {
+        switch (currentWorld) {
+        case "adams":
+            return !label.startsWith("%") && !label.startsWith("$")
+        case "evas":
+            return label.startsWith("%");
+        case "origin":
+            return label.startsWith("$");
+        }
+    }
+
     for (label in data)
-        if (data[label].showFirst)
+        if (data[label].showFirst && shouldBeDisplayed(label))
             displayElement(data[label]);
 
     for (label in data)
-        if (!data[label].showFirst)
+        if (!data[label].showFirst && shouldBeDisplayed(label))
             displayElement(data[label]);
 
     document.querySelector("#treeContents").innerHTML = svgCode;
@@ -898,7 +1112,7 @@ function displayElement(d)
     if (d.type === "relation")
         displayRelation(d.x1, d.x2, d.y1, d.y2, d.yM, d.relationship);
     else if (d.type === "child")
-        displayChild(d.x1, d.x2, d.y1, d.y2, d.dy, d.x3);
+        displayChild(d.x1, d.x2, d.y1, d.y2, d.dy, d.x3, d.dyy);
     else if (d.type === "siblings")
         displaySiblings(d.x1, d.x2, d.y1, d.y2);
     else if (d.type === "character")
@@ -932,8 +1146,11 @@ function displayPerson(x, y, names, images)
         /* The border of the image */
 
         var color = "lightgrey";
-        if (images[i].otherworld)
-            color = "purple";
+        if (images[i].world === "evas") {
+            color = "#D300D3";
+        } else if (images[i].world === "origin") {
+            color = "green";
+        }
 
         da = dasharrays[images[i].year];
 
@@ -947,6 +1164,8 @@ function displayPerson(x, y, names, images)
                 commentColor = "red";
             if (images[i].comment === dead[lang] || images[i].comment === deadF[lang])
                 commentColor = "darkred";
+            if (images[i].comment === inn[lang] + " 1888")
+                commentColor = "cyan";
             if (images[i].comment === inn[lang] + " 1921")
                 commentColor = "black";
             if (images[i].comment === inn[lang] + " 1953")
@@ -991,23 +1210,40 @@ function displayRelation(x1, x2, y1, y2, yM, relationship)
     if (relationship === "broke up")
         dasharray = `stroke-dasharray="2 8"`;
 
+    var color = "lightgrey";
+    if (currentWorld == "evas")
+        color = "#D300D3";
+    if (currentWorld == "origin")
+        color = "green";
+
     svgCode += `<path d="M ${x1} ${y1} V ${yM} H ${x2} V ${y2}"
-                       stroke="lightgrey" stroke-width="${w}" fill="none" ${dasharray}></path>`;
+                       stroke="${color}" stroke-width="${w}" fill="none" ${dasharray}></path>`;
 }
 
 function displaySiblings(x1, x2, y1, y2)
 {
+    var color = "lightgrey";
+    if (currentWorld == "evas")
+        color = "#D300D3";
+    if (currentWorld == "origin")
+        color = "green";
     svgCode += `<path d="M ${x1} ${y1} v -20 H ${x2} v 20"
-                      stroke="lightgrey" stroke-width="3" fill="none"></path>`;
+                      stroke="${color}" stroke-width="3" fill="none"></path>`;
 }
 
-function displayChild(x1, x2, y1, y2, dy, x3)
+function displayChild(x1, x2, y1, y2, dy, x3, dyy)
 {
-    if (x3 != undefined)
-        svgCode += `<path d="M ${x1} ${y1} v ${dy} H ${x2} V ${y2 - 20} H ${x3} v 20"
-                          stroke="lightgrey" stroke-width="3" fill="none"/>`;
+    var color = "lightgrey";
+    if (currentWorld == "evas")
+        color = "#D300D3";
+    if (currentWorld == "origin")
+        color = "green";
 
-    svgCode += `<path d="M ${x1} ${y1} v ${dy} H ${x2} V ${y2}" stroke="lightgrey" stroke-width="3" fill="none"/>`;
+    if (x3 != undefined)
+        svgCode += `<path d="M ${x1} ${y1} v ${dy} H ${x2} V ${y2 - dyy} H ${x3} v 20"
+                          stroke="${color}" stroke-width="3" fill="none"/>`;
+
+    svgCode += `<path d="M ${x1} ${y1} v ${dy} H ${x2} V ${y2}" stroke="${color}" stroke-width="3" fill="none"/>`;
 }
 
 
