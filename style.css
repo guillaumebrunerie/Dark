@@ -1,18 +1,18 @@
 /* The SVG takes the whole screen */
 
 html, body {
-    margin:0;
-    padding:0;
-    overflow:hidden;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
     background-color: black;
 }
 
 svg {
-    position:fixed;
-    top:0;
-    left:0;
-    height:100%;
-    width:100%;
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 100%;
+    width: 100%;
 }
 
 
@@ -45,7 +45,7 @@ a {
 
 /* Styling for texts */
 
-.name, .title, .instructions {
+.name, .title, .instructions, .large-title {
     text-anchor: middle;
     font-family: sans;
     font-weight: bold;
@@ -55,8 +55,16 @@ a {
     paint-order: stroke;
 }
 
-.title {
+.title, .large-title {
     dominant-baseline: middle;
+}
+
+.large-title {
+    stroke-width: 5px;
+}
+
+.hide-spoilers {
+    text-anchor: end;
 }
 
 .instructions {

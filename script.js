@@ -1,10 +1,19 @@
 /* On page load, we get the current language/episode/spoiler level from local
    storage (or from the URL) and draw the page */
 
+"use strict";
+
+let lang;
+let episodeOverall;
+let spoilerLevel;
+
+let svgCode = "";
+let uiCode = "";
+
 window.onload = function ()
 {
-    var queryString = window.location.search;
-    var urlParams = new URLSearchParams(queryString);
+    let queryString = window.location.search;
+    let urlParams = new URLSearchParams(queryString);
 
     lang           = urlParams.get("hl") || localStorage.getItem('lang') || "fr";
     episodeOverall = urlParams.get("ep") || parseInt(localStorage.getItem('episode'), 10) || 0;
@@ -31,11 +40,6 @@ window.onresize = redrawPage;
 
 /* Event listeners and swipe support */
 
-document.addEventListener("keydown", keyDown);
-document.addEventListener("click", reduce);
-document.addEventListener("touchend", touchEnd);
-document.addEventListener("touchstart", touchStart);
-
 function keyDown(e)
 {
     if (e.key === "ArrowRight") {
@@ -44,12 +48,18 @@ function keyDown(e)
     } else if (e.key === "ArrowLeft") {
         e.preventDefault();
         previousEpisode();
+    } else if (e.key === "ArrowDown") {
+        e.preventDefault();
+        worldDown();
+    } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        worldUp();
     }
 }
 
-touchX = 0;
-touchY = 0;
-startTime = 0;
+let touchX = 0;
+let touchY = 0;
+let startTime = 0;
 
 function touchStart(e)
 {
@@ -60,9 +70,9 @@ function touchStart(e)
 
 function touchEnd(e)
 {
-    var dx = e.changedTouches[0].screenX - touchX;
-    var dy = e.changedTouches[0].screenY - touchY;
-    var dtime = new Date().getTime() - startTime;
+    let dx = e.changedTouches[0].screenX - touchX;
+    let dy = e.changedTouches[0].screenY - touchY;
+    let dtime = new Date().getTime() - startTime;
 
     if (dtime >= 1000 || Math.abs(dy) >= 50 || Math.abs(dx) <= 50)
         return;
@@ -108,6 +118,21 @@ function previousEpisode()
     }
 }
 
+let worldIndex = 1;
+let world;
+
+function worldDown()
+{
+    worldIndex = Math.min(worldIndex + 1, 2);
+    redrawPage();
+}
+
+function worldUp()
+{
+    worldIndex = Math.max(worldIndex - 1, 0);
+    redrawPage();
+}
+
 function enableFullscreen()
 {
     document.body.requestFullscreen().catch(() => {});
@@ -133,6 +158,8 @@ function changeLanguage()
 
 /* Magnifying and reducing */
 
+let layout = {};
+
 function magnify(e, obj)
 {
     /* We prevent reducing due to clicking on the document */
@@ -152,13 +179,13 @@ function magnify(e, obj)
         return;
 
     /* We compute whether it is out of bounds */
-    var bboxOld = obj.getBBox();
-    var bbox = {x: bboxOld.x - bboxOld.width, y: bboxOld.y - bboxOld.height,
+    let bboxOld = obj.getBBox();
+    let bbox = {x: bboxOld.x - bboxOld.width, y: bboxOld.y - bboxOld.height,
                 width: 3 * bboxOld.width, height: 3 * bboxOld.height};
-    var xTranslation = bbox.x < data.left ? data.left - bbox.x :
-        (bbox.x + bbox.width > data.right ? data.right - bbox.x - bbox.width : 0);
-    var yTranslation = bbox.y < data.top ? data.top - bbox.y :
-        (bbox.y + bbox.height > data.bottom ? data.bottom - bbox.y - bbox.height : 0);
+    let xTranslation = bbox.x < layout.left ? layout.left - bbox.x :
+        (bbox.x + bbox.width > layout.right ? layout.right - bbox.x - bbox.width : 0);
+    let yTranslation = bbox.y < layout.top ? layout.top - bbox.y :
+        (bbox.y + bbox.height > layout.bottom ? layout.bottom - bbox.y - bbox.height : 0);
 
     /* We magnify it and translate it to put it in view */
     obj.style.transform = `translate(${xTranslation}px, ${yTranslation}px) scale(3)`;
@@ -169,7 +196,7 @@ function magnify(e, obj)
 
 function reduce()
 {
-    var magnified = document.getElementById("magnified");
+    let magnified = document.getElementById("magnified");
 
     if (magnified) {
         magnified.style.transform = "";
@@ -182,8 +209,8 @@ function reduce()
 
 function redrawPage()
 {
-    var season = 1;
-    var episode = episodeOverall;
+    let season = 1;
+    let episode = episodeOverall;
     if (episodeOverall > 18) {
         season = 3;
         episode = episodeOverall - 18;
@@ -201,362 +228,14 @@ function redrawPage()
        - episode 1 if no episode has been unlocked yet (it will be blurred anyway)
     */
     loadEpisode(episodeOverall <= spoilerLevel ? episodeOverall : (spoilerLevel || 1));
+    switch (worldIndex) {
+    case 0: world = worldOriginal; break;
+    case 1: world = worldJonas; break;
+    case 2: world = worldMartha; break;
+    }
     initSVG(season, episode);
     computePositions();
     generateSVG();
-}
-
-
-/* Highest implemented episode */
-maxImplemented = 18
-
-
-/* Main function containing all the spoilers. Generates all the data of the corresponding episode */
-function loadEpisode(ep)
-{
-    data = {};
-
-    if (ep <= 0)
-        return;
-    /* Season 1, episode 1 */
-
-    addCharacter("franziska", ["Franziska Doppler"], "Franziska.jpg", {ax: 2.5, ay: 7});
-    addCharacter("charlotte", ["Charlotte Doppler", job.charlotte[lang]], "Charlotte.jpg", {ax: 1.5, ay: 4});
-    addCharacter("peter", ["Peter Doppler", job.peter[lang]], "Peter.jpg", {ax: 3.5, ay: 4});
-    addCharacter("helge", ["Helge Doppler"], "Helge.jpg", {ax: 2.5, ay: 2});
-
-    addRelation("charlotte", "peter");
-    addChild("charlottepeter", "franziska");
-
-    addCharacter("magnus", ["Magnus Nielsen"], "Magnus.jpg", {ax: 5.25, ay: 7});
-    addCharacter("martha", ["Martha Nielsen"], "Martha.jpg", {ax: 6.75, ay: 7});
-    addCharacter("mikkel", ["Mikkel Nielsen"], "Mikkel.jpg", {ax: 8.25, ay: 7});
-    addCharacter("katharina", ["Katharina Nielsen", job.katharina[lang]], "Katharina.jpg", {ax: 5.5, ay: 4});
-    addCharacter("ulrich", ["Ulrich Nielsen", job.ulrich[lang]], "Ulrich.jpg", {ax: 8, ay: 4});
-
-    addRelation("ulrich", "katharina");
-    addChild("ulrichkatharina", "magnus");
-    addChild("ulrichkatharina", "martha");
-    addChild("ulrichkatharina", "mikkel");
-
-    addCharacter("mads", ["Mads Nielsen"], {year: 1986, image: "Mads.jpg"}, {ax: 10, ay: 4});
-    addCharacter("jana", ["Jana Nielsen"], "Jana.jpg", {ax: 9, ay: 2});
-
-    addChild("jana", "ulrich");
-    addChild("jana", "mads");
-
-
-    addRelation("ulrich", "hannah", {z: 30, dx1: 20, dx2: 20, relationship: "relationship"});
-
-    addCharacter("bartosz", ["Bartosz Tiedemann"], "Bartosz.jpg", {ax: 18.5, ay: 7});
-    addCharacter("regina", ["Regina Tiedemann", job.regina[lang]], "Regina.jpg", {ax: 18.5, ay: 4});
-
-    addChild("regina", "bartosz");
-    addRelation("martha", "bartosz", {z: 20, dx1: 10, relationship: "relationship"});
-
-    addCharacter("jonas", ["Jonas Kahnwald"], "Jonas.jpg", {ax: 13, ay: 7});
-    addCharacter("michael", ["Michael Kahnwald"], "Michael.jpg", {ax: 12, ay: 4});
-    addCharacter("hannah", ["Hannah Kahnwald", job.hannah[lang]], "Hannah.jpg", {ax: 14, ay: 4});
-    addCharacter("ines", ["Ines Kahnwald"], "Ines.jpg", {ax: 12, ay: 2});
-
-    addRelation("michael", "hannah");
-    addChild("michaelhannah", "jonas");
-
-    addRelation("martha", "jonas", {z: 40, dx1: -10, relationship: "broke up"});
-
-    addChild("ines", "michael");
-
-    data.mikkel.images[0].comment = missing[lang];
-    data.mads.images[0].comment = missing[lang];
-    data.michael.images[0].comment = dead[lang];
-
-
-    if (ep <= 1)
-        return;
-    /* Season 1, episode 2 */
-
-    addCharacter("tronte", ["Tronte Nielsen"], "Tronte.jpg", {ax: 10, ay: 2});
-    data.jana.ax = 7.5;
-
-    delete data.janaulrich;
-    delete data.janamads;
-
-    addRelation("jana", "tronte");
-    addChild("janatronte", "ulrich");
-    addChild("janatronte", "mads");
-
-    addCharacter("stranger", [stranger[lang]], "TheStranger.jpg", {ax: 20.25, ay: 6.25});
-
-    addCharacter("aleksander", ["Aleksander Tiedemann", job.aleksander[lang]], "Aleksander.jpg", {ax: 20, ay: 4});
-    data.regina.ax -= 1.5;
-
-    delete data.reginabartosz;
-    addRelation("regina", "aleksander");
-    addChild("reginaaleksander", "bartosz");
-
-    data.mikkel.images[0].comment = inn[lang] + " 1986";
-
-    addPhotoBefore("ulrich", "UlrichYoung.jpg");
-    addPhotoBefore("katharina", "KatharinaYoung.jpg");
-
-
-    if (ep <= 2)
-        return;
-    /* Season 1, episode 3 */
-
-    addPhotoBefore("charlotte", "CharlotteYoung.jpg");
-    addPhotoBefore("helge", "HelgeAdult.jpg");
-    addCharacter("bernd", ["Bernd Doppler", job.bernd[lang]], {year: 1986, image: "Bernd.jpg"}, {ax: 2.5, ay: 0});
-
-    addPhotoBefore("jana", "JanaAdult.jpg");
-    addPhotoBefore("tronte", "TronteAdult.jpg");
-
-    data.ines.ax += 0.5;
-    data.ines.names[1] = job.ines[lang];
-    addPhotoBefore("ines", "InesYoung.jpg");
-    addPhotoBefore("hannah", "HannahYoung.jpg");
-
-    addPhotoBefore("regina", "ReginaYoung.jpg");
-    addCharacter("claudia", ["Claudia Tiedemann", job.claudia[lang]], {year: 1986, image: "Claudia.jpg"}, {ax: 17, ay: 2});
-
-    addChild("claudia", "regina");
-    addCharacter("egon", ["Egon Tiedemann", job.egon[lang]], {year: 1986, image: "Egon.jpg"}, {ax: 17, ay: 0});
-
-
-    if (ep <= 3)
-        return;
-    /* Season 1, episode 4 */
-
-    addCharacter("elisabeth", ["Elisabeth Doppler"], "Elisabeth.jpg", {ax: 1.5, ay: 7});
-    data.charlotte.children = ["franziska", "elisabeth"];
-    data.peter.children = ["franziska", "elisabeth"];
-    data.franziska.ax += 1;
-    addChild("charlottepeter", "elisabeth");
-
-    addChild("helge", "peter");
-
-    addRelation("magnus", "franziska", {relationship: "relationship"});
-
-
-    if (ep <= 4)
-        return;
-    /* Season 1, episode 5 */
-
-    addCharacter("noah", ["Noah"], "Noah.jpg", {ax: 15.5, ay: 6.25});
-
-    data.ulrichhannah.relationship = "broke up";
-    data.ulrichhannah.z = 20;
-    data.ulrichhannah.dx1 = 20;
-    data.ulrichhannah.dx2 = -20;
-
-    delete data.michael;
-    delete data.inesmichael;
-    delete data.michaelhannah;
-    delete data.michaelhannahjonas;
-
-    addPhotoAfter("mikkel", {year: 2019, image: "Michael.jpg"});
-    data.mikkel.names = ["Mikkel Nielsen", "Michael Kahnwald"];
-    data.mikkel.ay -= 0.80;
-    data.mikkel.ax += 2.75;
-    data.mikkel.images[1].comment = dead[lang];
-    data.mikkel.images[0].year = 1986;
-
-    data.jonas.ax = 12.5;
-    data.jonas.ay += 1.20;
-    data.marthajonas.z = 20;
-    data.martha.ax += 1;
-
-    addRelation("mikkel", "hannah");
-    addChild("mikkelhannah", "jonas");
-    addChild("ines", "mikkel", {dy: 240, dx: 10});
-    data.ulrichkatharinamikkel.dx = -10;
-
-
-    if (ep <= 5)
-        return;
-    /* Season 1, episode 6 */
-
-    data.mads.images[0].comment = dead[lang];
-    data.jonas.images[0].comment = inn[lang] + " 1986";
-
-    addRelation("tronte", "claudia", {dx1: 20, dx2: -20, relationship: "broke up"});
-
-
-    if (ep <= 6)
-        return;
-    /* Season 1, episode 7 */
-
-    data.helge.names[1] = job.helge[lang];
-    addPhotoBefore("helge", {year: 1953, image: "HelgeYoung.jpg"});
-
-    delete data.jonas.images[0].comment;
-
-
-    if (ep <= 7)
-        return;
-    /* Season 1, episode 8 */
-
-    addCharacter("greta", ["Greta Doppler"], {year: 1953, image: "Greta.jpg"}, {ax: 1, ay: 0});
-    addPhotoBefore("bernd", {year: 1953, image: "BerndAdult.jpg"});
-    data.bernd.ax += 1.5;
-    addRelation("greta", "bernd");
-    addChild("gretabernd", "helge");
-
-    addCharacter("agnes", ["Agnes Nielsen"], {year: 1953, image: "Agnes.jpg"}, {ax: 10, ay: 0});
-    addChild("agnes", "tronte");
-    addPhotoBefore("tronte", {year: 1953, image: "TronteYoung.jpg"});
-    data.jana.ax -= 0.5;
-    data.ines.ax += 0.5;
-
-    addPhotoBefore("egon", {year: 1953, image: "EgonAdult.jpg"});
-    addPhotoBefore("claudia", {year: 1953, image: "ClaudiaYoung.jpg"});
-    addCharacter("doris", ["Doris Tiedemann"], {year: 1953, image: "Doris.jpg"}, {ax: 16, ay: 0});
-    addRelation("doris", "egon");
-    addChild("dorisegon", "claudia");
-    data.egon.ax += 1;
-
-    addCharacter("tannhaus", ["H.G. Tannhaus"], {year: 1986, image: "HGTannhaus.jpg"}, {ax: 13.5, ay: 0});
-    addPhotoBefore("tannhaus", {year: 1953, image: "HGTannhausAdult.jpg"});
-
-    data.ulrich.images[1].comment = inn[lang] + " 1953";
-
-    data.inesmikkel.dx1 = -30;
-
-
-    if (ep <= 8)
-        return;
-    /* Season 1, episode 9 */
-
-    addPhotoBefore("aleksander", {year: 1986, image: "AleksanderYoung.jpg"});
-    data.aleksander.names[0] = "Boris Niewald";
-    data.aleksander.names[2] = data.aleksander.names[1];
-    data.aleksander.names[1] = "Aleksander Tiedemann (Köhler)";
-
-    addPhotoAfter("claudia", {year: 2019, image: "ClaudiaOld.jpg"});
-
-
-    if (ep <= 9)
-        return;
-    /* Season 1, episode 10 */
-
-    data.helge.images[2].comment = dead[lang];
-    data.jonas.images[0].comment = inn[lang] + " 2052";
-    addPhotoAfter("jonas", {year: 2019, image: "TheStranger.jpg"});
-    delete data.stranger;
-
-
-    if (ep <= 10)
-        return;
-    /* Season 2, episode 1 */
-
-    data.marthabartosz.relationship = "broke up";
-
-    addPhotoBefore("noah", {year: 1920, image: "NoahYoung.jpg"});
-    data.noah.images[1].year = 1953;
-
-    addCharacter("adam", ["Adam"], {year: 1920, image: "Adam.jpg"}, {ax: 20.25, ay: 1});
-
-    addPhotoAfter("elisabeth", {year: 2052, image: "ElisabethAdult.jpg"});
-
-    data.greta.names[0] = "Greta Doppler";
-    data.doris.names[0] = "Doris Tiedemann";
-
-    data.ulrich.images[1].comment = inn[lang] + " 1954";
-    data.mikkel.images[0].comment = inn[lang] + " 1987";
-    data.jonas.images[0].comment = inn[lang] + " 2053";
-
-    data.regina.images[1].image = "Regina2.jpg";
-
-
-    if (ep <= 11)
-        return;
-    /* Season 2, episode 2 */
-
-    data.tronteclaudia.dx1 = 120;
-
-    addPhotoAfter("ulrich", {year: 1986, image: "UlrichOld.jpg"});
-    data.ulrich.images[2].comment = inn[lang] + " 1987";
-    data.ulrich.images[1].year = 1953;
-    data.ulrich.ax += 0.5;
-    data.mads.ax += 1;
-
-    data.regina.images[0].image = "ReginaYoung2.jpg";
-
-
-    if (ep <= 12)
-        return;
-    /* Season 2, episode 3 */
-
-    addRelation("doris", "agnes", {dx1: -20, dx2: 20, relationship: "relationship"});
-
-    data.noah.ay = 0;
-    data.noah.ax = 7.25;
-    addSiblings("agnes", "noah");
-
-    data.claudia.images[2].comment = deadF[lang];
-
-
-    if (ep <= 13)
-        return;
-    /* Season 2, episode 4 */
-
-    data.jonas.images[0].comment = inn[lang] + " 1921";
-
-    addPhotoBefore("agnes", {year: 1920, image: "AgnesYoung.jpg"});
-
-    delete data.adam;
-    addPhotoAfter("jonas", {year: 1920, image: "Adam.jpg"});
-    data.jonas.names[1] = "Adam";
-
-
-    if (ep <= 14)
-        return;
-    /* Season 2, episode 5 */
-
-    addChild("noah", "charlotte", {dy: 230, showFirst: true});
-
-
-    if (ep <= 15)
-        return;
-    /* Season 2, episode 6 */
-
-    data.jonas.images[0].comment = "";
-
-    addPhotoAfter("magnus", {year: 1920, image: "MagnusAdult.jpg"});
-    addPhotoAfter("franziska", {year: 1920, image: "FranziskaAdult.jpg"});
-
-    data.franziska.ax += 0.5;
-    data.magnus.ax += 1.25;
-    data.martha.ax += 1;
-
-
-    if (ep <= 16)
-        return;
-    /* Season 2, episode 7 */
-
-    data.hannah.images[1].comment = inn[lang] + " 1954";
-    data.hannah.images[1].year = 1953;
-    data.egon.images[1].comment = dead[lang];
-
-
-    if (ep <= 17)
-        return;
-    /* Season 2, episode 8 */
-
-    addRelation("noah", "elisabeth", {z: 40, dx1: 0, showFirst: true});
-    delete data.noahcharlotte
-    addChild("noahelisabeth", "charlotte", {dx: -125, dxx:0, showFirst: true});
-
-    data.noah.images[1].comment = dead[lang];
-    data.martha.images[0].comment = deadF[lang];
-    data.claudia.images[1].comment = inn[lang] + " 2020";
-
-    addPhotoAfter("martha", {year: 2019, image: "MarthaOther.jpg", otherworld: true});
-
-
-    if (ep <= 18)
-        return;
-    /* Season 3, episode 1 */
 }
 
 
@@ -565,28 +244,28 @@ function loadEpisode(ep)
 function addCharacter(label, names, image, position)
 {
     if (typeof(image) === "string")
-        image = {year:2019, image: image};
+        image = {year: 2019, image: image};
 
-    data[label] = {type: "character", names: names, images: [image]};
-    Object.assign(data[label], position);
+    world[label] = {type: "character", names: names, images: [image]};
+    Object.assign(world[label], position);
 }
 
 function addRelation(label1, label2, d = {})
 {
-    data[label1+label2] = {type: "relation", label1: label1, label2: label2, z: d.z || 20, dx1: d.dx1 || 0,
+    world[label1+label2] = {type: "relation", label1: label1, label2: label2, z: d.z || 20, dx1: d.dx1 || 0,
                            dx2: d.dx2 || 0, relationship: d.relationship || "married",
                            showFirst: d.showFirst || false};
 }
 
 function addChild(parents, child, d = {})
 {
-    data[parents+child] = {type: "child", parents: parents, child: child, dy: d.dy || 20, dx: d.dx || 0,
+    world[parents+child] = {type: "child", parents: parents, child: child, dy: d.dy || 20, dx: d.dx || 0,
                            showFirst: d.showFirst || false, dxx: d.dxx};
 }
 
 function addSiblings(label1, label2)
 {
-    data[label1+label2] = {type: "siblings", label1: label1, label2: label2};
+    world[label1+label2] = {type: "siblings", label1: label1, label2: label2};
 }
 
 function addPhotoBefore(label, image)
@@ -594,7 +273,7 @@ function addPhotoBefore(label, image)
     if (typeof(image) === "string")
         image = {year: 1986, image: image};
 
-    data[label].images.unshift(image);
+    world[label].images.unshift(image);
 }
 
 function addPhotoAfter(label, image)
@@ -602,71 +281,8 @@ function addPhotoAfter(label, image)
     if (typeof(image) === "string")
         image = {year: 1986, image: image};
 
-    data[label].images.push(image);
+    world[label].images.push(image);
 }
-
-
-/* Localized strings */
-
-job =
-    {charlotte: {en: "(police officer)",
-                 fr: "(policière)"},
-     peter: {en: "(psychologist)",
-             fr: "(psychologue)"},
-     katharina: {en: "(school rector)",
-                 fr: "(directrice d’école)"},
-     ulrich: {en: "(police officer)",
-              fr: "(policier)"},
-     hannah: {en: "(massage therapist)",
-              fr: "(masseuse)"},
-     regina: {en: "(hotel owner)",
-              fr: "(propriétaire d’hôtel)"},
-     aleksander: {en: "(nuclear plant director)",
-                  fr: "(directeur de la centrale)"},
-     bernd: {en: "(old director of the nuclear plant)",
-             fr: "(ancien directeur de la centrale)"},
-     ines: {en: "(nurse)",
-            fr: "(infirmière)"},
-     claudia: {en: "(new director of the nuclear plant)",
-               fr: "(nouvelle directrice de la centrale)"},
-     egon: {en: "(police officer)",
-            fr: "(policier)"},
-     helge: {en: "(guard at the nuclear plant)",
-             fr: "(garde à la centrale)"}}
-
-stranger = {en: "The stranger", fr: "L’étranger"}
-missing = {en: "missing", fr: "disparu"}
-dead = {en: "dead", fr: "mort"}
-deadF = {en: "dead", fr: "morte"}
-inn = {en: "in", fr: "en"}
-familyTree = {en: "Dark Family Tree",
-              fr: "Arbre généalogique de Dark"}
-seasonTxt = {en: "Season", fr: "Saison"}
-episodeTxt = {en: "Episode", fr: "épisode"}
-
-copyrightNetflix =  {en: "Images and characters by", fr: "Images et personnages par"}
-copyrightMe = {en: "Design of this page by", fr: "Conception de cette page par"}
-
-showSpoilersFor = {en: "Show spoilers for", fr: "Afficher les spoilers pour"}
-thisEpisode = {en: {true: "this episode?", false: "this episode and those before?"},
-               fr: {true: "cet épisode?", false: "cet épisode et les précédents?"}}
-
-hideSpoilers = {en: "hide spoilers", fr: "cacher les spoilers"}
-
-instructions =
-    {en:
-     ["Welcome to my spoiler-free guide to the characters of the series Dark.",
-      "- Next episode: Right arrow key or swipe left",
-      "- Previous episode: Left arrow key or swipe right"],
-     fr:
-     ["Bienvenue sur mon guide sans spoiler des personnages de la série Dark.",
-      "- Épisode suivant : Flèche droite du clavier ou swipe à gauche",
-      "- Épisode précédent : Flèche gauche du clavier or swipe à droite"]
-    }
-instructions2 = {en: "- Error or technical issue:",
-                 fr: "- Erreur ou problème technique :"}
-instructions3 = {en: "Contact me",
-                 fr: "Contactez-moi"}
 
 
 /* Set up the UI and prepare the SVG */
@@ -677,12 +293,12 @@ function initSVG(season, episode)
     document.getElementById("tree").setAttribute("viewBox", `0 -190 2150 1140`);
 
     /* Set up the bounds of the SVG */
-    var bbox = calculateViewport(document.getElementById("tree"));
-    data.left = bbox.x + 25;
-    data.right = bbox.width + bbox.x - 25;
-    data.top = bbox.y + 25;
-    data.bottom = bbox.height + bbox.y - 25;
-    data.hFactor = bbox.width/2150 * 100;
+    let bbox = calculateViewport(document.getElementById("tree"));
+    layout.left = bbox.x + 25;
+    layout.right = bbox.width + bbox.x - 25;
+    layout.top = bbox.y + 25;
+    layout.bottom = bbox.height + bbox.y - 25;
+    layout.hFactor = bbox.width/2150 * 100;
 
     /* Repeated background image */
     svgCode = `<image href="photos/background${season}.jpg" x="0" y="-190" width="${bbox.width/3}"
@@ -722,40 +338,40 @@ function initSVG(season, episode)
 
     /* Netflix credits */
     uiCode +=
-        `<text x="${data.right}" y="910" class="copyright">
+        `<text x="${layout.right}" y="910" class="copyright">
            ${copyrightNetflix[lang]} <a href="https://www.netflix.com/title/80100172">Netflix</a>
          </text>`
 
     /* Personal credits */
     uiCode +=
-        `<text x="${data.right}" y="930" class="copyright">
+        `<text x="${layout.right}" y="930" class="copyright">
           ${copyrightMe[lang]} <a href="https://guillaumebrunerie.github.io">Guillaume Brunerie</a>
          </text>`;
 
     /* Fullscreen button */
 
     /* Display the button bigger in portait mode */
-    var scaling = "";
+    let scaling = "";
     if (bbox.height > bbox.width)
-        scaling = `transform="translate(${-2*data.right - 10} ${-2*850 + 25}) scale(3)"`
+        scaling = `transform="translate(${-2*layout.right - 10} ${-2*850 + 25}) scale(3)"`
 
     if (document.fullscreenElement == null)
         uiCode +=
           `<g ${scaling}><g class="button" onclick="enableFullscreen()">
-             <rect x="${data.right - 52}" y="800" width="54" height="49" stroke="black" stroke-width="2" rx="5" fill="darkgrey"/>
-             <path d="M ${data.right - 25} 827 m -10   5 l -10  10 v -10 M ${data.right - 25} 827 m -10   5 l -10  10 h  10" stroke="black" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
-             <path d="M ${data.right - 25} 827 m  10   5 l  10  10 v -10 M ${data.right - 25} 827 m  10   5 l  10  10 h -10" stroke="black" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
-             <path d="M ${data.right - 25} 827 m  10 -10 l  10 -10 v  10 M ${data.right - 25} 827 m  10 -10 l  10 -10 h -10" stroke="black" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
-             <path d="M ${data.right - 25} 827 m -10 -10 l -10 -10 v  10 M ${data.right - 25} 827 m -10 -10 l -10 -10 h  10" stroke="black" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+             <rect x="${layout.right - 52}" y="800" width="54" height="49" stroke="black" stroke-width="2" rx="5" fill="darkgrey"/>
+             <path d="M ${layout.right - 25} 827 m -10   5 l -10  10 v -10 M ${layout.right - 25} 827 m -10   5 l -10  10 h  10" stroke="black" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+             <path d="M ${layout.right - 25} 827 m  10   5 l  10  10 v -10 M ${layout.right - 25} 827 m  10   5 l  10  10 h -10" stroke="black" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+             <path d="M ${layout.right - 25} 827 m  10 -10 l  10 -10 v  10 M ${layout.right - 25} 827 m  10 -10 l  10 -10 h -10" stroke="black" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+             <path d="M ${layout.right - 25} 827 m -10 -10 l -10 -10 v  10 M ${layout.right - 25} 827 m -10 -10 l -10 -10 h  10" stroke="black" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
            </g></g>`;
     else
         uiCode +=
           `<g class="button" onclick="disableFullscreen()">
-             <rect x="${data.right - 52}" y="800" width="54" height="49" stroke="black" stroke-width="2" rx="5" fill="darkgrey"/>
-             <path d="M ${data.right - 25} 827 m -20  15 l  10 -10 v  10 M ${data.right - 25} 827 m -20  15 l  10 -10 h -10" stroke="black" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
-             <path d="M ${data.right - 25} 827 m  20  15 l -10 -10 v  10 M ${data.right - 25} 827 m  20  15 l -10 -10 h  10" stroke="black" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
-             <path d="M ${data.right - 25} 827 m  20 -20 l -10  10 v -10 M ${data.right - 25} 827 m  20 -20 l -10  10 h  10" stroke="black" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
-             <path d="M ${data.right - 25} 827 m -20 -20 l  10  10 v -10 M ${data.right - 25} 827 m -20 -20 l  10  10 h -10" stroke="black" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+             <rect x="${layout.right - 52}" y="800" width="54" height="49" stroke="black" stroke-width="2" rx="5" fill="darkgrey"/>
+             <path d="M ${layout.right - 25} 827 m -20  15 l  10 -10 v  10 M ${layout.right - 25} 827 m -20  15 l  10 -10 h -10" stroke="black" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+             <path d="M ${layout.right - 25} 827 m  20  15 l -10 -10 v  10 M ${layout.right - 25} 827 m  20  15 l -10 -10 h  10" stroke="black" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+             <path d="M ${layout.right - 25} 827 m  20 -20 l -10  10 v -10 M ${layout.right - 25} 827 m  20 -20 l -10  10 h  10" stroke="black" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+             <path d="M ${layout.right - 25} 827 m -20 -20 l  10  10 v -10 M ${layout.right - 25} 827 m -20 -20 l  10  10 h -10" stroke="black" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
            </g>`;
 
     /* Button to hide spoilers */
@@ -771,7 +387,7 @@ function initSVG(season, episode)
         document.getElementById("treeContents").classList.remove("enabled");
         uiCode +=
             `<text x="${bbox.width/2}" y="400" font-size="80" class="title" style="stroke-width:5px">
-               Not implemented yet :(
+               ${niy[lang]}
              </text>`;
         return;
     }
@@ -780,7 +396,7 @@ function initSVG(season, episode)
     if (episodeOverall > spoilerLevel) {
         document.getElementById("treeContents").classList.remove("enabled");
 
-        var immediateSpoiler = (episodeOverall == spoilerLevel + 1);
+        let immediateSpoiler = (episodeOverall == spoilerLevel + 1);
         uiCode +=
             `<text x="${bbox.width/2}" y="150" font-size="80" class="title" style="stroke-width:5px">
                ${showSpoilersFor[lang]}
@@ -812,7 +428,7 @@ function initSVG(season, episode)
 
 function computePosition(label)
 {
-    var d = data[label];
+    let d = world[label];
 
     /* Return early if the position has already been computed */
     if (d.x !== undefined)
@@ -823,7 +439,7 @@ function computePosition(label)
         d.bottomHeight = 10 + 20 * d.names.length;
 
         /* Compute the actual position */
-        d.x = d.ax * data.hFactor;
+        d.x = d.ax * layout.hFactor;
         d.y = d.ay * 100;
 
     } else if (d.type === "relation") {
@@ -831,10 +447,10 @@ function computePosition(label)
         computePosition(d.label1);
         computePosition(d.label2);
 
-        d.x1 = data[d.label1].x + d.dx1;
-        d.x2 = data[d.label2].x + d.dx2;
-        d.y1 = data[d.label1].y + 50 + data[d.label1].bottomHeight;
-        d.y2 = data[d.label2].y + 50 + data[d.label2].bottomHeight;
+        d.x1 = world[d.label1].x + d.dx1;
+        d.x2 = world[d.label2].x + d.dx2;
+        d.y1 = world[d.label1].y + 50 + world[d.label1].bottomHeight;
+        d.y2 = world[d.label2].y + 50 + world[d.label2].bottomHeight;
         d.yM = Math.max(d.y1, d.y2) + d.z;
 
         d.x = (d.x1 + d.x2)/2;
@@ -843,28 +459,28 @@ function computePosition(label)
         computePosition(d.parents);
         computePosition(d.child);
 
-        d.x1 = data[d.parents].x + (d.dx1 || 0);
-        d.y1 = data[d.parents].yM || data[d.parents].y + 50 + data[d.parents].bottomHeight;
-        d.x2 = data[d.child].x + d.dx;
-        d.y2 = data[d.child].y - 60;
+        d.x1 = world[d.parents].x + (d.dx1 || 0);
+        d.y1 = world[d.parents].yM || world[d.parents].y + 50 + world[d.parents].bottomHeight;
+        d.x2 = world[d.child].x + d.dx;
+        d.y2 = world[d.child].y - 60;
 
         if (d.dxx !== undefined)
-            d.x3 = data[d.child].x + d.dxx;
+            d.x3 = world[d.child].x + d.dxx;
     } else if (d.type === "siblings") {
         /* Compute the position of the parent nodes, and then all the other required data */
         computePosition(d.label1);
         computePosition(d.label2);
 
-        d.x1 = data[d.label1].x;
-        d.x2 = data[d.label2].x;
-        d.y1 = data[d.label1].y - 60;
-        d.y2 = data[d.label2].y - 50;
+        d.x1 = world[d.label1].x;
+        d.x2 = world[d.label2].x;
+        d.y1 = world[d.label1].y - 60;
+        d.y2 = world[d.label2].y - 50;
     }
 }
 
 function computePositions()
 {
-    for (label in data)
+    for (let label in world)
         computePosition(label);
 }
 
@@ -873,21 +489,21 @@ function computePositions()
 
 function generateSVG()
 {
-    for (label in data)
-        if (data[label].showFirst)
-            displayElement(data[label]);
+    for (let label in world)
+        if (world[label].showFirst)
+            displayElement(world[label]);
 
-    for (label in data)
-        if (!data[label].showFirst)
-            displayElement(data[label]);
+    for (let label in world)
+        if (!world[label].showFirst)
+            displayElement(world[label]);
 
     document.querySelector("#treeContents").innerHTML = svgCode;
     document.querySelector("#treeUI").innerHTML = uiCode;
 
     /* Adapt the sizes of comment boxes */
     for (const element of document.getElementsByClassName("comment")) {
-        var bbox = element.getBBox();
-        var rectangle = document.getElementById("R" + element.id.substring(1));
+        let bbox = element.getBBox();
+        let rectangle = document.getElementById("R" + element.id.substring(1));
         rectangle.setAttribute("width", bbox.width + 10);
         rectangle.setAttribute("x", bbox.x - 5);
     }
@@ -908,12 +524,14 @@ function displayElement(d)
 
 /* Generate the SVG code for a character, with its images and names */
 
-dasharrays = {2085: "20 3",
-              2052: "9 3",
-              2019: "",
-              1986: "6",
-              1953: "3 9",
-              1920: "3 19"}
+const dasharrays = {
+    2085: "20 3",
+    2052: "9 3",
+    2019: "",
+    1986: "6",
+    1953: "3 9",
+    1920: "3 19"
+};
 
 function displayPerson(x, y, names, images)
 {
@@ -923,26 +541,26 @@ function displayPerson(x, y, names, images)
     svgCode += `<rect x="${x - images.length * 53 - 1}" y="${y - 54}" width="${106 * images.length + 2}"
                       height="${108}" fill="black" rx="6"/>`;
 
-    for (var i in images) {
+    for (let i in images) {
         /* The image itself */
-        var currentX = x - images.length * 53 + i * 106 + 3;
+        let currentX = x - images.length * 53 + i * 106 + 3;
         svgCode += `<image x="${currentX}" y="${y - 50}" width="100" height="100" preserveAspectRatio="none"
                           href="photos/${images[i].image}"/>`;
 
         /* The border of the image */
 
-        var color = "lightgrey";
+        let color = "lightgrey";
         if (images[i].otherworld)
             color = "purple";
 
-        da = dasharrays[images[i].year];
+        let da = dasharrays[images[i].year];
 
         svgCode += `<rect x="${currentX}" y="${y - 50}" width="100" height="100" rx="3" stroke-dasharray="${da}"
                          fill="none" stroke-width="3" stroke="${color}"/>`;
 
         /* The comment, if there is one */
         if (images[i].comment) {
-            var commentColor = "purple";
+            let commentColor = "purple";
             if (images[i].comment === missing[lang])
                 commentColor = "red";
             if (images[i].comment === dead[lang] || images[i].comment === deadF[lang])
@@ -973,7 +591,7 @@ function displayPerson(x, y, names, images)
     }
 
     /* The names */
-    for (var i in names) {
+    for (let i in names) {
         svgCode += `<text x="${x}" y="${y + 70 + 20 * i}" class="name">${names[i]}</text>`;
     }
 
@@ -982,8 +600,8 @@ function displayPerson(x, y, names, images)
 
 function displayRelation(x1, x2, y1, y2, yM, relationship)
 {
-    var dasharray = "";
-    var w = 2;
+    let dasharray = "";
+    let w = 2;
     if (relationship === "married")
         w = 3;
     if (relationship === "relationship")
@@ -1018,57 +636,20 @@ function displayChild(x1, x2, y1, y2, dy, x3)
 // expressed in local viewBox units, e.g.
 // { x:-50, y:-50, width:100, height:100 }
 function calculateViewport(svg){ // http://phrogz.net/JS/_ReuseLicense.txt
-  var style    = getComputedStyle(svg),
-      owidth   = parseInt(style.width,10),
-      oheight  = parseInt(style.height,10),
-      aspect   = svg.preserveAspectRatio.baseVal,
-      viewBox  = svg.viewBox.baseVal,
-      width    = viewBox && viewBox.width  || owidth,
-      height   = viewBox && viewBox.height || oheight,
-      x        = viewBox ? viewBox.x : 0,
-      y        = viewBox ? viewBox.y : 0;
-  if (!width || !height || !owidth || !oheight) return;
-  if (aspect.align==aspect.SVG_PRESERVEASPECTRATIO_NONE || !viewBox || !viewBox.height){
-    return {x:x,y:y,width:width,height:height};
-  }else{
-    var inRatio  = viewBox.width / viewBox.height,
-        outRatio = owidth / oheight;
-    var meetFlag = aspect.meetOrSlice != aspect.SVG_MEETORSLICE_SLICE;
-    var fillAxis = outRatio>inRatio ? (meetFlag?'y':'x') : (meetFlag?'x':'y');
-    if (fillAxis=='x'){
-      height = width/outRatio;
-      var diff = viewBox.height - height;
-      switch (aspect.align){
-        case aspect.SVG_PRESERVEASPECTRATIO_UNKNOWN:
-        case aspect.SVG_PRESERVEASPECTRATIO_XMINYMID:
-        case aspect.SVG_PRESERVEASPECTRATIO_XMIDYMID:
-        case aspect.SVG_PRESERVEASPECTRATIO_XMAXYMID:
-          y += diff/2;
-        break;
-        case aspect.SVG_PRESERVEASPECTRATIO_XMINYMAX:
-        case aspect.SVG_PRESERVEASPECTRATIO_XMIDYMAX:
-        case aspect.SVG_PRESERVEASPECTRATIO_XMAXYMAX:
-          y += diff;
-        break;
-      }
+    let style    = getComputedStyle(svg);
+    let owidth   = parseInt(style.width,10);
+    let oheight  = parseInt(style.height,10);
+    let viewBox  = svg.viewBox.baseVal;
+    let width    = viewBox && viewBox.width  || owidth;
+    let height   = viewBox && viewBox.height || oheight;
+    let x        = viewBox ? viewBox.x : 0;
+    let y        = viewBox ? viewBox.y : 0;
+    let inRatio  = viewBox.width / viewBox.height;
+    let outRatio = owidth / oheight;
+    if (outRatio <= inRatio){
+        height = width/outRatio;
+        let diff = viewBox.height - height;
+        y += diff/2;
     }
-    else{
-      width = height*outRatio;
-      var diff = viewBox.width - width;
-      switch (aspect.align){
-        case aspect.SVG_PRESERVEASPECTRATIO_UNKNOWN:
-        case aspect.SVG_PRESERVEASPECTRATIO_XMIDYMIN:
-        case aspect.SVG_PRESERVEASPECTRATIO_XMIDYMID:
-        case aspect.SVG_PRESERVEASPECTRATIO_XMIDYMAX:
-          x += diff/2;
-        break;
-        case aspect.SVG_PRESERVEASPECTRATIO_XMAXYMID:
-        case aspect.SVG_PRESERVEASPECTRATIO_XMAXYMIN:
-        case aspect.SVG_PRESERVEASPECTRATIO_XMAXYMAX:
-          x += diff;
-        break;
-      }
-    }
-    return {x:x,y:y,width:width,height:height};
-  }
+    return {x, y, width, height};
 }
